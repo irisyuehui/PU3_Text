@@ -82,9 +82,43 @@ main{flex:1;padding:14px 14px 90px;}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#2b3a4ae6;color:#fff;padding:8px 16px;border-radius:14px;font-size:13px;display:none;z-index:70}
 .mascot{text-align:center;font-size:60px;margin:6px 0}
 @media (max-width:360px){.slot{width:36px;height:42px;font-size:19px}.tile{min-width:40px;height:46px;font-size:19px}}
+
+/* ============ 学校模式 CSS ============ */
+#school{position:fixed;inset:0;background:linear-gradient(180deg,#bfe3f7,#eaf6fd);z-index:40;overflow:auto;max-width:480px;margin:0 auto;display:none}
+.sc-head{padding:16px 14px 10px;font-size:20px;font-weight:bold;color:var(--orange);display:flex;flex-direction:column;gap:2px}
+.sc-sub{font-size:13px;color:#5b7a94;font-weight:normal}
+.sc-card{background:#fff;border-radius:18px;box-shadow:0 4px 12px rgba(40,100,160,.12);margin:10px 12px;padding:14px}
+.sc-card h3{margin:0 0 8px;font-size:15px;color:var(--ink)}
+.stu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stu-btn{border:3px solid #d6ecfa;background:#f6fbff;border-radius:14px;padding:16px 8px;font-size:18px;font-weight:bold;color:var(--ink);cursor:pointer;font-family:inherit}
+.stu-btn:active{background:var(--blue2);color:#fff}
+.btn{border:none;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:bold;color:#fff;background:#8aa9c0;cursor:pointer;font-family:inherit;margin:4px 4px 4px 0;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.btn:active{transform:translateY(2px)}
+.btn-blue{background:var(--blue2)}.btn-red{background:var(--red)}.btn.sm{padding:6px 10px;font-size:13px}
+.tabs{display:flex;gap:6px;padding:4px 12px;flex-wrap:wrap}
+.tab{flex:1;border:none;border-radius:10px;padding:8px 4px;font-size:14px;font-weight:bold;background:#e3f0fa;color:#5b7a94;cursor:pointer;font-family:inherit;min-width:52px}
+.tab.on{background:var(--orange);color:#fff}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.fld label{font-size:13px;color:#5b7a94}
+.fld input,.fld select{border:2px solid #d6ecfa;border-radius:10px;padding:10px;font-size:15px;font-family:inherit;background:#f6fbff;color:var(--ink)}
+table.stats{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+table.stats th,table.stats td{border:1px solid #d6ecfa;padding:6px 4px;text-align:center}
+table.stats th{background:#f4faff}
+.wchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.wchip{border:2px solid #cfe7f7;background:#fff;border-radius:16px;padding:6px 12px;font-size:14px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.wchip.on{background:var(--blue2);border-color:var(--blue2);color:#fff}
+.wchip.done{background:#e8f9ea;border-color:var(--green)}
+.note{font-size:12px;color:#7a93a8;margin:8px 0;line-height:1.6}
+.warn{background:#ffecec;color:#c0392b;border-radius:10px;padding:8px 12px;font-size:14px;margin:8px 0}
+.ok{background:#e8f9ea;color:#1e7e34;border-radius:10px;padding:8px 12px;font-size:14px;margin:8px 0}
+.warnbox{background:#fff7e0;border:2px solid #ffd54a;color:#8a6d00;border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+.mono{font-family:Menlo,monospace;font-size:11px;width:100%;border:2px solid #d6ecfa;border-radius:10px;padding:8px;background:#f8fbfe;color:#334;box-sizing:border-box}
+.filters{display:flex;gap:8px;margin-bottom:6px}
+.filters select{flex:1;border:2px solid #d6ecfa;border-radius:10px;padding:8px;font-family:inherit;font-size:14px;background:#f6fbff}
 </style>
 </head>
 <body>
+<div id="school"></div>
 <div id="app">
 <header>
   <div class="hrow"><span class="book">📖</span><h1>Iris_PU3 U1-U3 Review</h1><span id="prog">⭐ 0/0</span></div>
@@ -140,7 +174,7 @@ function starBurst(){const w=$('stars');w.innerHTML='⭐ ✨ 🌟'.split(' ').ma
 function celebrate(){confetti();starBurst();sfx(true);}
 function msg(t,cls){const m=$('msg');if(!m)return;m.textContent=t;m.className=cls||'';}
 function good(onward){msg('Good! Keep going! 🌟','good');celebrate();locked=true;setTimeout(()=>{locked=false;onward();},1300);}
-function badTry(el){msg('Try again! 💪 You can do it!','soft');sfx(false);if(el){el.classList.add('shake','bad');setTimeout(()=>el.classList.remove('shake','bad'),500);}}
+function badTry(el){if(window._onWrong)window._onWrong();msg('Try again! 💪 You can do it!','soft');sfx(false);if(el){el.classList.add('shake','bad');setTimeout(()=>el.classList.remove('shake','bad'),500);}}
 function speakKey(k){return PG().levels[k];}
 /* ---------- WORDS level ---------- */
 let placed=[];
@@ -255,6 +289,423 @@ function voiceProbe(){if(voiceOk)return;const tip=$('voicetip');if(!tip)return;
  setTimeout(()=>{if(!fired)tip.style.display='block';},1500);}catch(e){tip.style.display='block';}}
 document.addEventListener('pointerdown',function vp(){voiceProbe();document.removeEventListener('pointerdown',vp);});
 renderHintBtn();render();
+</script>
+
+<script>
+/* ============ 学校模式 JS ============ */
+const SM={db:null,cloud:false,me:null,tok:null,needChg:false,play:null,
+ cfgUrl:localStorage.getItem('sc_url')||'',cfgKey:localStorage.getItem('sc_key')||'',
+ fDay:'',fStu:'',dStu:'',asgDay:'',asgU:'u3',asgT:'cc',asgSel:null};
+
+const LocalDB={
+ _k:'iris_school_v1',
+ load(){try{return JSON.parse(localStorage.getItem(this._k))||{}}catch(e){return{}}},
+ save(d){localStorage.setItem(this._k,JSON.stringify(d))},
+ async initSetup(salt,pw){const d=this.load();if(d.settings)return false;d.settings={salt,pw};
+  d.students=['Iris','Aiden','Oscar','Maddox','Phoebe','Ethan','Candice'].map((n,i)=>({id:'st'+(i+1),name:n}));
+  this.save(d);return true},
+ async login(pw){const s=this.load().settings;if(!s)return null;
+  return (await sha256(s.salt+pw))===s.pw?{ok:1}:{ok:0}},
+ async changePw(salt,pw){const d=this.load();d.settings={salt,pw};this.save(d);return true},
+ async students(){return(this.load().students||[])},
+ async addStudent(n){const d=this.load();d.students=d.students||[];
+  if(d.students.some(s=>s.name===n))return{error:'exists'};
+  const st={id:'st'+Date.now()+''+Math.floor(Math.random()*999),name:n};d.students.push(st);this.save(d);return st},
+ async renameStudent(id,n){const d=this.load();const t=(d.students||[]).find(s=>s.id===id);
+  if(!t)return{error:'nf'};if(d.students.some(s=>s!==t&&s.name===n))return{error:'exists'};
+  t.name=n;this.save(d);return{ok:1}},
+ async delStudent(id){const d=this.load();d.students=(d.students||[]).filter(s=>s.id!==id);this.save(d);return{ok:1}},
+ async assignment(day){return(this.load().assignments||{})[day]||null},
+ async setAssignment(day,payload){const d=this.load();d.assignments=d.assignments||{};
+  d.assignments[day]=payload;this.save(d);return{ok:1}},
+ async submit(sid,day,word,r){const d=this.load();d.progress=d.progress||{};
+  const k=sid+'|'+day+'|'+word;const old=d.progress[k]||{attempts:0,first_correct:false,done:false};
+  d.progress[k]={attempts:r.attempts,first_correct:old.first_correct||r.first_correct,
+   done:old.done||r.done,last_try:r.last_try};this.save(d);return{ok:1}},
+ async progress(sid,day){const d=this.load();const out={};
+  Object.keys(d.progress||{}).forEach(k=>{const p=k.split('|');
+   if(p[0]===sid&&(!day||p[1]===day))out[p[2]]=d.progress[k]});return out},
+ async statsAll(){const d=this.load();return{students:d.students||[],assignments:d.assignments||{},progress:d.progress||{}}}
+};
+
+const SupaDB={
+ async rpc(fn,args){const r=await fetch(SM.cfgUrl.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,
+  {method:'POST',headers:{'apikey':SM.cfgKey,'Authorization':'Bearer '+SM.cfgKey,'Content-Type':'application/json'},
+  body:JSON.stringify(args||{})});
+  const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){j=t}
+  if(!r.ok)throw new Error((j&&j.message)||t||('HTTP '+r.status));return j},
+ initSetup:(s,p)=>SupaDB.rpc('init_setup',{p_salt:s,p_pw:p}),
+ login:async pw=>{const s=await SupaDB.rpc('t_salt',{});
+  if(!s)return null;const h=await sha256(s+pw);
+  const tok=await SupaDB.rpc('t_login',{p_hash:h});
+  if(!tok)return{ok:0};SM.tok=tok;return{ok:1}},
+ changePw:(s,p)=>SupaDB.rpc('t_change_pw',{p_cap:SM.tok,p_salt:s,p_pw:p}),
+ students:()=>SupaDB.rpc('t_list_students',{}),
+ addStudent:n=>SupaDB.rpc('t_add_student',{p_cap:SM.tok,p_name:n}),
+ renameStudent:(i,n)=>SupaDB.rpc('t_rename_student',{p_cap:SM.tok,p_id:i,p_name:n}),
+ delStudent:i=>SupaDB.rpc('t_delete_student',{p_cap:SM.tok,p_id:i}),
+ assignment:d=>SupaDB.rpc('get_assignment',{p_day:d}),
+ setAssignment:(d,p)=>SupaDB.rpc('t_set_assignment',{p_cap:SM.tok,p_day:d,p_payload:p}),
+ submit:(sid,day,word,r)=>SupaDB.rpc('submit_result',{p_student:sid,p_day:day,p_word:word,
+  p_attempts:r.attempts,p_first:r.first_correct,p_done:r.done}),
+ progress:(sid,day)=>SupaDB.rpc('get_progress',{p_student:sid,p_day:day}),
+ statsAll:()=>SupaDB.rpc('t_stats',{p_cap:SM.tok})
+};
+
+function sc(){return document.getElementById('school')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+ return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function scToast(t){const el=document.createElement('div');
+ el.style.cssText='position:fixed;top:18%;left:50%;transform:translateX(-50%);background:rgba(40,40,40,.92);color:#fff;padding:10px 22px;border-radius:22px;font-size:15px;z-index:99;max-width:86%;text-align:center';
+ el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2200)}
+function dayStr(d){d=d||new Date();const p=n=>String(n).padStart(2,'0');
+ return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function fmtTime(iso){const d=new Date(iso);const p=n=>String(n).padStart(2,'0');
+ return (d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+async function tryCloud(){if(!SM.cfgUrl||!SM.cfgKey)return;
+ try{SM.db=SupaDB;await SupaDB.rpc('t_list_students',{});SM.cloud=true}
+ catch(e){SM.db=LocalDB;SM.cloud=false}}
+function exitSchool(){sc().style.display='none';document.getElementById('app').style.display=''}
+
+async function showEntry(){SM.view='entry';SM.me=null;SM.play=null;window._onWrong=null;
+ document.getElementById('app').style.display='none';
+ const el=sc();el.style.display='block';
+ let sts=[];try{sts=await SM.db.students()}catch(e){}
+ el.innerHTML='<div class="sc-head"><span>🏫 Iris 英语课堂</span><span class="sc-sub">选出你的名字，开始今日练习</span></div>'
+ +'<div class="sc-card"><div class="stu-grid">'
+ +(sts.map(s=>'<button class="stu-btn" onclick="stLogin(\''+esc(s.name)+'\')">'+esc(s.name)+'</button>').join('')||'<div class="note">还没有学生，请教师先登录添加</div>')
+ +'</div></div>'
+ +'<div class="sc-card"><button class="btn btn-blue" onclick="showTLogin()">👩‍🏫 教师登录</button>'
+ +'<button class="btn" onclick="exitSchool()">🎮 自由练习（不进系统）</button></div>';
+}
+
+async function stLogin(name){
+ const sts=await SM.db.students();const st=sts.find(s=>s.name===name);
+ if(!st){scToast('没有找到这个名字');return}
+ SM.me=st;showStuToday();
+}
+
+async function showStuToday(){SM.view='today';SM.play=null;
+ document.getElementById('app').style.display='none';
+ const el=sc();el.style.display='block';
+ const day=dayStr();
+ let asg=null,prog={};
+ try{asg=await SM.db.assignment(day)}catch(e){}
+ try{prog=await SM.db.progress(SM.me.id,day)}catch(e){}
+ const words=(asg&&asg.words)||[];
+ const doneN=words.filter(w=>prog[w]&&prog[w].done).length;
+ el.innerHTML='<div class="sc-head"><span>👋 '+esc(SM.me.name)+'</span><span class="sc-sub">'
+ +day+' · 今日练习 '+doneN+'/'+words.length+'</span></div>'
+ +'<div class="sc-card">'
+ +(words.length?'<div class="wchips">'+words.map(w=>{const p=prog[w];
+   return '<button class="wchip '+(p&&p.done?'done':'')+'" onclick="playWord(\''+esc(w)+'\')">'+(p&&p.done?'✓ ':'')+esc(w)+'</button>'}).join('')+'</div>'
+  :'<div class="note">今日暂无练习 🎈</div>')
+ +'</div><div class="sc-card"><button class="btn" onclick="showEntry()">← 返回选择</button></div>';
+}
+
+async function playWord(w){
+ let pgIdx=-1,lvIdx=-1;
+ for(let p=0;p<PAGES.length;p++){const L=PAGES[p];if(L.type!=='words')continue;
+  for(let i=0;i<L.levels.length;i++){if(L.levels[i].en===w){pgIdx=p;lvIdx=i;break}}
+  if(pgIdx>=0)break}
+ if(pgIdx<0){scToast('未找到该单词');return}
+ SM.play={word:w,day:dayStr(),wrong:0};
+ window._onWrong=()=>{if(SM.play)SM.play.wrong++};
+ const oldNext=nextAfterLevel;
+ nextAfterLevel=function(){window._onWrong=null;
+  submitWord().then(()=>{nextAfterLevel=oldNext;showStuToday()})};
+ sc().style.display='none';
+ document.getElementById('app').style.display='';
+ S.page=pgIdx;startLevel(lvIdx);
+}
+
+async function submitWord(){
+ if(!SM.play)return;
+ const day=SM.play.day,word=SM.play.word,wrong=SM.play.wrong||0;
+ SM.play=null;
+ let old={};try{old=await SM.db.progress(SM.me.id,day)}catch(e){}
+ const o=(old&&old[word])||{attempts:0,first_correct:false,done:false};
+ await SM.db.submit(SM.me.id,day,word,{attempts:o.attempts+wrong+1,
+  first_correct:o.first_correct||wrong===0,done:true,last_try:new Date().toISOString()});
+}
+
+function showTLogin(){SM.view='tlogin';const el=sc();
+ el.innerHTML='<div class="sc-head"><span>👩‍🏫 教师登录</span></div><div class="sc-card">'
+ +'<div class="fld"><label>账号</label><input id="t_un" value="Teacher" autocomplete="off"></div>'
+ +'<div class="fld"><label>密码</label><input id="t_pw" type="password"></div>'
+ +'<div id="t_msg"></div>'
+ +'<button class="btn btn-blue" onclick="doTLogin()">登录</button>'
+ +'<button class="btn" onclick="showEntry()">← 返回</button>'
+ +'<div class="note">初始密码 123456，首次登录后会被要求设置新密码</div></div>';
+}
+
+async function doTLogin(){
+ const un=(document.getElementById('t_un').value||'').trim();
+ const pw=document.getElementById('t_pw').value;
+ const m=document.getElementById('t_msg');
+ if(un!=='Teacher'){m.innerHTML='<div class="warn">账号是 Teacher（首字母大写）</div>';return}
+ let rec;
+ try{rec=await SM.db.login(pw)}catch(e){m.innerHTML='<div class="warn">连接失败：'+esc(e.message)+'</div>';return}
+ if(rec&&!rec.ok){m.innerHTML='<div class="warn">密码不正确</div>';return}
+ if(!rec){
+  if(pw.length<6){m.innerHTML='<div class="warn">首次使用，请设置一个至少6位的密码</div>';return}
+  const salt=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const h=await sha256(salt+pw);
+  try{await SM.db.initSetup(salt,h);if(SM.cloud)await SM.db.login(pw)}
+  catch(e){m.innerHTML='<div class="warn">初始化失败：'+esc(e.message)+'</div>';return}
+  SM.me={name:'Teacher'};scToast('密码已设置 ✔');showTeacher();return}
+ SM.me={name:'Teacher'};SM.needChg=(pw==='123456');
+ if(SM.needChg){showChgPw(true)}else showTeacher();
+}
+
+function showChgPw(force){SM.view='chgpw';const el=sc();
+ el.innerHTML='<div class="sc-head"><span>🔑 修改密码</span>'
+ +(force?'<span class="sc-sub">初始密码不安全，请设置新密码</span>':'')+'</div><div class="sc-card">'
+ +(force?'':'<div class="fld"><label>旧密码</label><input id="c_old" type="password"></div>')
+ +'<div class="fld"><label>新密码（至少6位）</label><input id="c_new" type="password"></div>'
+ +'<div class="fld"><label>确认新密码</label><input id="c_new2" type="password"></div>'
+ +'<div id="c_msg"></div>'
+ +'<button class="btn btn-blue" onclick="doChgPw('+(force?1:0)+')">保存</button>'
+ +(force?'':'<button class="btn" onclick="showTeacher(\'set\')">← 返回</button>')
+ +'</div>';
+}
+
+async function doChgPw(force){
+ const m=document.getElementById('c_msg');
+ const old=force?'123456':document.getElementById('c_old').value;
+ const n1=document.getElementById('c_new').value,n2=document.getElementById('c_new2').value;
+ if(n1.length<6){m.innerHTML='<div class="warn">新密码至少6位</div>';return}
+ if(n1!==n2){m.innerHTML='<div class="warn">两次输入不一致</div>';return}
+ if(!force){const chk=await SM.db.login(old);
+  if(!chk||!chk.ok){m.innerHTML='<div class="warn">旧密码不正确</div>';return}}
+ const salt=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const h=await sha256(salt+n1);
+ try{
+  if(SM.cloud){const ok=await SM.db.changePw(salt,h);
+   if(ok===false){m.innerHTML='<div class="warn">保存失败，请重新登录后再试</div>';return}
+   await SM.db.login(n1)}
+  else await SM.db.changePw(salt,h);
+  SM.needChg=false;scToast('密码已修改 ✔');showTeacher('set');
+ }catch(e){m.innerHTML='<div class="warn">保存失败：'+esc(e.message)+'</div>'}
+}
+
+const TABS=[['over','总览'],['stu','学生'],['asg','布置'],['det','详情'],['set','设置']];
+
+async function showTeacher(tab){SM.view='teacher';if(tab)SM.tab=tab;
+ SM.play=null;window._onWrong=null;
+ document.getElementById('app').style.display='none';
+ const el=sc();el.style.display='block';
+ el.innerHTML='<div class="sc-head"><span>📊 教师后台</span><span class="sc-sub">'
+ +(SM.cloud?'☁️ 云端模式':'💻 本机模式')+'</span></div>'
+ +'<div class="tabs">'+TABS.map(t=>'<button class="tab '+(t[0]===SM.tab?'on':'')+'" onclick="showTeacher(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div>'
+ +'<div id="tbody">加载中…</div>'
+ +'<div class="sc-card"><button class="btn" onclick="doLogout()">退出登录</button></div>';
+ try{
+  if(SM.tab==='over')await teaOver();
+  else if(SM.tab==='stu')await teaStu();
+  else if(SM.tab==='asg')await teaAsg();
+  else if(SM.tab==='det')await teaDet();
+  else await teaSet();
+ }catch(e){document.getElementById('tbody').innerHTML='<div class="warn">加载失败：'+esc(e.message)+'</div>'}
+}
+
+function doLogout(){SM.me=null;SM.tok=null;showEntry()}
+
+async function teaOver(){
+ const all=await SM.db.statsAll();
+ const days=Object.keys(all.assignments||{}).sort();
+ const dsel=(document.getElementById('f_day')||{}).value||SM.fDay||'';
+ const ssel=(document.getElementById('f_stu')||{}).value||SM.fStu||'';
+ SM.fDay=dsel;SM.fStu=ssel;
+ const sts=all.students||[];
+ const rows=sts.filter(st=>!ssel||st.id===ssel).map(st=>{
+  let assigned=0,done=0,ft=0,att=0,last=null;
+  days.forEach(day=>{if(dsel&&day!==dsel)return;
+   const w=(all.assignments[day].words)||[];
+   w.forEach(word=>{assigned++;
+    const p=all.progress[st.id+'|'+day+'|'+word];
+    if(p&&p.done){done++;att+=p.attempts;if(p.first_correct)ft++;
+     if(!last||p.last_try>last)last=p.last_try}})});
+  return '<tr><td>'+esc(st.name)+'</td><td>'+assigned+'</td><td>'+done+'</td><td>'+(assigned-done)+'</td><td>'
+   +(assigned?(done?Math.round(done/assigned*100)+'%':'0%'):'—')+'</td><td>'
+   +(done?Math.round(ft/done*100)+'%':'—')+'</td><td>'
+   +(done?(att/done).toFixed(1):'—')+'</td><td>'+(last?fmtTime(last):'—')+'</td></tr>';
+ });
+ document.getElementById('tbody').innerHTML='<div class="sc-card"><div class="filters">'
+ +'<select id="f_day" onchange="teaOver()"><option value="">全部日期</option>'
+ +days.map(d=>'<option value="'+d+'" '+(d===dsel?'selected':'')+'>'+d+'</option>').join('')+'</select>'
+ +'<select id="f_stu" onchange="teaOver()"><option value="">全部学生</option>'
+ +sts.map(st=>'<option value="'+st.id+'" '+(st.id===ssel?'selected':'')+'>'+esc(st.name)+'</option>').join('')+'</select></div>'
+ +'<div class="note">完成率=已完成÷应完成 · 首次正确率=第一次做对÷已完成 · “—”表示还没有完成记录</div>'
+ +'<table class="stats"><tr><th>学生</th><th>应完成</th><th>已完成</th><th>剩余</th><th>完成率</th><th>首次正确</th><th>平均次数</th><th>最近练习</th></tr>'
+ +(rows.join('')||'<tr><td colspan="8">暂无学生</td></tr>')+'</table></div>';
+}
+
+async function teaStu(){
+ const sts=await SM.db.students();
+ document.getElementById('tbody').innerHTML='<div class="sc-card">'
+ +'<div class="fld"><input id="n_stu" placeholder="新学生姓名"><button class="btn btn-blue" onclick="doAddStu()">添加</button></div>'
+ +'<div id="stu_msg"></div>'
+ +'<table class="stats"><tr><th>姓名</th><th>操作</th></tr>'
+ +sts.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'
+  +'<button class="btn sm" onclick="doRenStu(\''+s.id+'\',\''+esc(s.name)+'\')">改名</button>'
+  +' <button class="btn sm btn-red" onclick="doDelStu(\''+s.id+'\',\''+esc(s.name)+'\')">删除</button></td></tr>').join('')
+ +'</table><div class="note">学生免密码进入，只能查看和完成自己的练习；重名会被拒绝</div></div>';
+}
+async function doAddStu(){const n=(document.getElementById('n_stu').value||'').trim();
+ if(!n)return;const r=await SM.db.addStudent(n);
+ if(r&&r.error)scToast('已存在同名学生');else{scToast('已添加 ✔');teaStu()}}
+async function doRenStu(id,name){const n=prompt('新名字：',name);
+ if(!n||n.trim()===name)return;const r=await SM.db.renameStudent(id,n.trim());
+ if(r&&r.error)scToast('改名失败（可能重名）');else{scToast('已修改 ✔');teaStu()}}
+async function doDelStu(id,name){
+ if(!confirm('确定删除学生 '+name+' ？其练习记录将无法再查看'))return;
+ await SM.db.delStudent(id);scToast('已删除');teaStu()}
+
+const UNITS=[{u:'u1',l:'Unit 1'},{u:'u2',l:'Unit 2'},{u:'u3',l:'Unit 3'}];
+function asgWords(u,t,sel){const pid=u+(t==='cc'?'ccw':'litw');
+ const L=PAGES.find(p=>p.id===pid);const out=[];
+ if(L&&L.levels)L.levels.forEach(l=>{if(l.en&&(!sel||sel.includes(l.en)))out.push(l.en)});
+ return out}
+
+async function teaAsg(){
+ const day=SM.asgDay||dayStr();const u=SM.asgU,t=SM.asgT;
+ const all=asgWords(u,t);
+ if(!SM.asgSel)SM.asgSel=all.slice();
+ const sel=SM.asgSel;
+ document.getElementById('tbody').innerHTML='<div class="sc-card">'
+ +'<div class="fld"><label>日期</label><input type="date" id="a_day" value="'+day+'" onchange="SM.asgDay=this.value;SM.asgSel=null;teaAsg()"></div>'
+ +'<div class="fld"><label>范围</label><select id="a_unit" onchange="SM.asgU=this.value;SM.asgSel=null;teaAsg()">'
+ +'<option disabled>PU1（无内容）</option><option disabled>PU2（无内容）</option>'
+ +UNITS.map(x=>'<option value="'+x.u+'" '+(x.u===u?'selected':'')+'>'+x.l+'</option>').join('')
+ +'</select><select onchange="SM.asgT=this.value;SM.asgSel=null;teaAsg()">'
+ +'<option value="cc" '+(t==='cc'?'selected':'')+'>cross-curricular</option>'
+ +'<option value="lit" '+(t==='lit'?'selected':'')+'>literature</option></select></div>'
+ +'<div class="note">点击单词选择/取消 · 已选 '+sel.length+'/'+all.length+' 个'
+ +' <button class="btn sm" onclick="selAllAsg(1)">全选</button> <button class="btn sm" onclick="selAllAsg(0)">清空</button></div>'
+ +'<div class="wchips">'+all.map(w=>'<button class="wchip '+(sel.includes(w)?'on':'')+'" onclick="togAsg(\''+esc(w)+'\')">'+esc(w)+'</button>').join('')+'</div>'
+ +'<div id="asg_msg"></div>'
+ +'<button class="btn btn-blue" onclick="doSaveAsg()">💾 保存作业</button>'
+ +'<div class="warnbox">⚠️ 同一天重新保存会覆盖原任务；学生的完成记录仍保留，但「应完成」的统计口径会变</div></div>';
+}
+function togAsg(w){const i=SM.asgSel.indexOf(w);
+ if(i>=0)SM.asgSel.splice(i,1);else SM.asgSel.push(w);teaAsg()}
+function selAllAsg(on){SM.asgSel=on?asgWords(SM.asgU,SM.asgT).slice:[];teaAsg()}
+async function doSaveAsg(){
+ const day=SM.asgDay||dayStr();
+ if(!SM.asgSel||!SM.asgSel.length){scToast('请至少选择一个单词');return}
+ const dup=await SM.db.assignment(day);
+ if(dup&&!confirm(day+' 已有作业（'+dup.words.length+' 个单词），确定覆盖？'))return;
+ await SM.db.setAssignment(day,{day:day,unit:SM.asgU,theme:SM.asgT,
+  words:SM.asgSel.slice(),created_at:new Date().toISOString()});
+ const m=document.getElementById('asg_msg');
+ if(m)m.innerHTML='<div class="ok">已保存 ✔ '+day+' · '+SM.asgSel.length+' 个单词</div>';
+ scToast('作业已布置 ✔');
+}
+
+async function teaDet(){
+ const all=await SM.db.statsAll();
+ const sts=all.students||[];
+ const ssel=(document.getElementById('d_stu')||{}).value||SM.dStu||((sts[0]||{}).id)||'';
+ SM.dStu=ssel;
+ const days=Object.keys(all.assignments||{}).sort();
+ let rows='';
+ days.forEach(day=>{const w=(all.assignments[day].words)||[];
+  w.forEach(word=>{const p=all.progress[ssel+'|'+day+'|'+word];
+   if(p)rows+='<tr><td>'+day+'</td><td>'+esc(word)+'</td><td>'+(p.done?'✅':'📝')+'</td><td>'
+    +p.attempts+'</td><td>'+(p.first_correct?'✔':'—')+'</td><td>'+fmtTime(p.last_try)+'</td></tr>'})});
+ document.getElementById('tbody').innerHTML='<div class="sc-card"><div class="filters">'
+ +'<select id="d_stu" onchange="teaDet()">'+sts.map(st=>'<option value="'+st.id+'" '+(st.id===ssel?'selected':'')+'>'+esc(st.name)+'</option>').join('')+'</select></div>'
+ +'<table class="stats"><tr><th>日期</th><th>单词</th><th>完成</th><th>次数</th><th>首次做对</th><th>最近练习</th></tr>'
+ +(rows||'<tr><td colspan="6">该学生暂无记录</td></tr>')+'</table></div>';
+}
+
+const SC_SQL=`create extension if not exists pgcrypto;
+create table if not exists students(id uuid primary key default gen_random_uuid(), name text unique not null);
+create table if not exists assignments(day date primary key, payload jsonb not null);
+create table if not exists progress(student uuid references students(id) on delete cascade, day date not null, word text not null, attempts int not null default 0, first_correct boolean not null default false, done boolean not null default false, last_try timestamptz not null default now(), primary key(student,day,word));
+create table if not exists settings(k text primary key, v text not null);
+insert into settings(k,v) select 'cap', gen_random_uuid()::text where not exists(select 1 from settings where k='cap');
+create or replace function init_setup(p_salt text, p_pw text) returns boolean language plpgsql security definer set search_path=public as $f$ begin insert into settings(k,v) values('pw', p_salt||':'||p_pw) on conflict (k) do nothing; insert into students(name) values ('Iris'),('Aiden'),('Oscar'),('Maddox'),('Phoebe'),('Ethan'),('Candice') on conflict do nothing; return true; end $f$;
+create or replace function t_salt() returns text language sql security definer set search_path=public as $$ select split_part(v,':',1) from settings where k='pw' $$;
+create or replace function t_login(p_hash text) returns text language plpgsql security definer set search_path=public as $$ declare p text; begin select split_part(v,':',2) into p from settings where k='pw'; if p=p_hash then return (select v from settings where k='cap'); end if; return null; end $$;
+create or replace function t_change_pw(p_cap text, p_salt text, p_pw text) returns boolean language plpgsql security definer set search_path=public as $$ begin if not exists(select 1 from settings where k='cap' and v=p_cap) then return false; end if; insert into settings(k,v) values('pw', p_salt||':'||p_pw) on conflict (k) do update set v=excluded.v; return true; end $$;
+create or replace function t_list_students() returns table(id uuid, name text) language sql security definer set search_path=public as $$ select id, name from students order by name $$;
+create or replace function t_add_student(p_cap text, p_name text) returns jsonb language plpgsql security definer set search_path=public as $$ begin if not exists(select 1 from settings where k='cap' and v=p_cap) then return jsonb_build_object('error','cap'); end if; insert into students(name) values(p_name) on conflict (name) do nothing; return (select jsonb_build_object('id',id,'name',name) from students where name=p_name); end $$;
+create or replace function t_rename_student(p_cap text, p_id uuid, p_name text) returns boolean language plpgsql security definer set search_path=public as $$ begin if not exists(select 1 from settings where k='cap' and v=p_cap) then return false; end if; update students set name=p_name where id=p_id; return found; end $$;
+create or replace function t_delete_student(p_cap text, p_id uuid) returns boolean language plpgsql security definer set search_path=public as $$ begin if not exists(select 1 from settings where k='cap' and v=p_cap) then return false; end if; delete from students where id=p_id; return true; end $$;
+create or replace function get_assignment(p_day date) returns jsonb language sql security definer set search_path=public as $$ select payload from assignments where day=p_day $$;
+create or replace function t_set_assignment(p_cap text, p_day date, p_payload jsonb) returns boolean language plpgsql security definer set search_path=public as $$ begin if not exists(select 1 from settings where k='cap' and v=p_cap) then return false; end if; insert into assignments(day,payload) values(p_day,p_payload) on conflict (day) do update set payload=excluded.payload; return true; end $$;
+create or replace function submit_result(p_student uuid, p_day date, p_word text, p_attempts int, p_first boolean, p_done boolean) returns boolean language plpgsql security definer set search_path=public as $$ begin insert into progress(student,day,word,attempts,first_correct,done,last_try) values(p_student,p_day,p_word,p_attempts,p_first,p_done,now()) on conflict (student,day,word) do update set attempts=excluded.attempts, first_correct=progress.first_correct or excluded.first_correct, done=progress.done or excluded.done, last_try=now(); return true; end $$;
+create or replace function get_progress(p_student uuid, p_day date) returns jsonb language sql security definer set search_path=public as $$ select coalesce(jsonb_object_agg(word, jsonb_build_object('attempts',attempts,'first_correct',first_correct,'done',done,'last_try',last_try)), '{}') from progress where student=p_student and (p_day is null or day=p_day) $$;
+create or replace function t_stats(p_cap text) returns jsonb language plpgsql security definer set search_path=public as $$ begin if not exists(select 1 from settings where k='cap' and v=p_cap) then return null; end if; return (select jsonb_build_object('students', (select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name)), '[]') from students), 'assignments', (select coalesce(jsonb_object_agg(day::text, payload), '{}') from assignments), 'progress', (select coalesce(jsonb_object_agg(student::text||'|'||day::text||'|'||word, jsonb_build_object('attempts',attempts,'first_correct',first_correct,'done',done,'last_try',last_try)), '{}') from progress))); end $$;
+grant execute on function init_setup(text,text), t_salt(), t_login(text), t_change_pw(text,text,text), t_list_students(), t_add_student(text,text), t_rename_student(text,uuid,text), t_delete_student(text,uuid), get_assignment(date), t_set_assignment(text,date,jsonb), submit_result(uuid,date,text,int,boolean,boolean), get_progress(uuid,date), t_stats(text) to anon;`;
+
+async function teaSet(){
+ document.getElementById('tbody').innerHTML='<div class="sc-card"><h3>☁️ 云端数据库（可选）</h3>'
+ +'<div class="note">配置后练习记录保存在云端，学生换设备/清缓存不丢失；不配置则只用本机存储。当前：'+(SM.cloud?'✅ 已连接云端':'💻 本机模式')+'</div>'
+ +'<div class="fld"><label>Supabase 项目 URL</label><input id="sc_url" value="'+esc(SM.cfgUrl)+'" placeholder="https://xxxx.supabase.co"></div>'
+ +'<div class="fld"><label>anon public key</label><input id="sc_key" value="'+esc(SM.cfgKey)+'"></div>'
+ +'<button class="btn btn-blue" onclick="doSaveCfg()">保存并连接</button>'
+ +(SM.cloud?'<button class="btn" onclick="doOffCloud()">切回本机模式</button>':'')
+ +'<div id="cfg_msg"></div></div>'
+ +'<div class="sc-card"><h3>🔐 账号</h3>'
+ +'<button class="btn" onclick="showChgPw(0)">修改密码</button></div>'
+ +'<div class="sc-card"><h3>🛠️ 云端建表 SQL（在 Supabase → SQL Editor 里执行一次即可）</h3>'
+ +'<textarea class="mono" readonly rows="18">'+esc(SC_SQL)+'</textarea></div>';
+}
+
+async function doSaveCfg(){
+ const u=document.getElementById('sc_url').value.trim(),k=document.getElementById('sc_key').value.trim();
+ const m=document.getElementById('cfg_msg');
+ if(!u||!k){localStorage.removeItem('sc_url');localStorage.removeItem('sc_key');
+  SM.cfgUrl='';SM.cfgKey='';SM.cloud=false;SM.db=LocalDB;
+  m.innerHTML='<div class="ok">已清除，使用本机模式</div>';return}
+ localStorage.setItem('sc_url',u);localStorage.setItem('sc_key',k);
+ SM.cfgUrl=u;SM.cfgKey=k;
+ try{SM.db=SupaDB;await SupaDB.rpc('t_list_students',{});SM.cloud=true;
+  m.innerHTML='<div class="ok">✅ 连接成功</div>'}
+ catch(e){SM.db=LocalDB;SM.cloud=false;
+  m.innerHTML='<div class="warn">连接失败：'+esc(e.message)+'（请先在 Supabase 执行建表 SQL）</div>'}
+}
+function doOffCloud(){localStorage.removeItem('sc_url');localStorage.removeItem('sc_key');
+ SM.cfgUrl='';SM.cfgKey='';SM.cloud=false;SM.db=LocalDB;
+ scToast('已切回本机模式');showTeacher('set')}
+
+(function boot(){SM.db=LocalDB;tryCloud().then(function(){showEntry()})})();
+</script>
+
+<script>
+/* 切换本页小题 */
+(function(){
+ function rebind(id,fn){
+  var b=document.getElementById(id);if(!b)return;
+  var c=b.cloneNode(true);b.parentNode.replaceChild(c,b);c.onclick=fn;
+ }
+ rebind('prevBtn',function(){var L=PG().levels;if(locked)return;startLevel((cur-1+L.length)%L.length)});
+ rebind('nextBtn',function(){var L=PG().levels;if(locked)return;startLevel((cur+1)%L.length)});
+})();
+</script>
+<script>
+/* 答对后等音频读完再翻页 */
+(function(){
+ try{
+  var __goodOrig = good;
+  good = function(onward){
+   var t0 = Date.now();
+   var iv = setInterval(function(){
+    var speaking = false;
+    try{ speaking = window.speechSynthesis && speechSynthesis.speaking; }catch(e){}
+    var el = Date.now() - t0;
+    if((!speaking && el > 900) || el > 5000){
+     clearInterval(iv);
+     __goodOrig(onward);
+    }
+   }, 100);
+  };
+ }catch(e){}
+})();
 </script>
 </body>
 </html>
