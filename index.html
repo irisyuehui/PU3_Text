@@ -302,7 +302,7 @@ const LocalDB={
  load(){try{return JSON.parse(localStorage.getItem(this._k))||{}}catch(e){return{}}},
  save(d){localStorage.setItem(this._k,JSON.stringify(d))},
  async initSetup(salt,pw){const d=this.load();if(d.settings)return false;d.settings={salt,pw};
-  d.students=['Iris','Aiden','Oscar','Maddox','Phoebe','Ethan','Candice'].map((n,i)=>({id:'st'+(i+1),name:n}));
+  d.students=[];
   this.save(d);return true},
  async login(pw){const s=this.load().settings;if(!s)return null;
   return (await sha256(s.salt+pw))===s.pw?{ok:1}:{ok:0}},
@@ -386,47 +386,104 @@ async function stLogin(name){
  SM.me=st;showStuToday();
 }
 
-async function showStuToday(){SM.view='today';SM.play=null;
+async function showStuToday(){SM.view='today';SM.play=null;hideExitBtn();
  document.getElementById('app').style.display='none';
  const el=sc();el.style.display='block';
  const day=dayStr();
  let asg=null,prog={};
  try{asg=await SM.db.assignment(day)}catch(e){}
  try{prog=await SM.db.progress(SM.me.id,day)}catch(e){}
- const words=(asg&&asg.words)||[];
- const doneN=words.filter(w=>prog[w]&&prog[w].done).length;
+ const A=normAsg(asg);
+ const items=A.words.map(w=>({key:w,type:'words'})).concat(A.tasks);
+ SM.queue=items.map(x=>x.key);
+ const doneN=items.filter(x=>prog[x.key]&&prog[x.key].done).length;
+ const tag={text:'句 · ',video:'视 · '};
  el.innerHTML='<div class="sc-head"><span>👋 '+esc(SM.me.name)+'</span><span class="sc-sub">'
- +day+' · 今日练习 '+doneN+'/'+words.length+'</span></div>'
+ +day+' · 今日练习 '+doneN+'/'+items.length+'</span></div>'
  +'<div class="sc-card">'
- +(words.length?'<div class="wchips">'+words.map(w=>{const p=prog[w];
-   return '<button class="wchip '+(p&&p.done?'done':'')+'" onclick="playWord(\''+esc(w)+'\')">'+(p&&p.done?'✓ ':'')+esc(w)+'</button>'}).join('')+'</div>'
+ +(items.length?'<div class="wchips">'+items.map(x=>{const p=prog[x.key];
+   let disp=x.label||x.key;
+   if(x.type!=='words'){const inf=taskInfo(x.key);
+    if(inf&&inf.lv){disp=(inf.lv.s||'').replace(/___+/g,'…');if(!disp||disp==='…')disp=x.label;
+     if(disp.length>16)disp=disp.slice(0,16)+'…';}}
+   return '<button class="wchip '+(p&&p.done?'done':'')+'" onclick="playTask(\''+esc(x.key)+'\')">'+(tag[x.type]||'')+esc(disp)+'</button>'}).join('')+'</div>'
   :'<div class="note">今日暂无练习 🎈</div>')
  +'</div><div class="sc-card"><button class="btn" onclick="showEntry()">← 返回选择</button></div>';
 }
 
-async function playWord(w){
- let pgIdx=-1,lvIdx=-1;
- for(let p=0;p<PAGES.length;p++){const L=PAGES[p];if(L.type!=='words')continue;
-  for(let i=0;i<L.levels.length;i++){if(L.levels[i].en===w){pgIdx=p;lvIdx=i;break}}
-  if(pgIdx>=0)break}
- if(pgIdx<0){scToast('未找到该单词');return}
- SM.play={word:w,day:dayStr(),wrong:0};
- window._onWrong=()=>{if(SM.play)SM.play.wrong++};
- const oldNext=nextAfterLevel;
- nextAfterLevel=function(){window._onWrong=null;
-  submitWord().then(()=>{nextAfterLevel=oldNext;showStuToday()})};
- sc().style.display='none';
- document.getElementById('app').style.display='';
- S.page=pgIdx;startLevel(lvIdx);
+function taskInfo(key){
+ for(let p=0;p<PAGES.length;p++){const L=PAGES[p];
+  if(L.type==='words'){for(let i=0;i<L.levels.length;i++)if(L.levels[i].en===key)return{pg:p,lv:i,type:'words'}}
+  else{for(let i=0;i<L.levels.length;i++)if(L.id+':'+i===key)return{pg:p,lv:i,type:L.type}}
+ }
+ return null;
 }
 
-async function submitWord(){
+async function playTask(key){
+ const inf=taskInfo(key);
+ if(!inf){scToast('未找到该任务');return}
+ const q=(SM.queue||[]);const i=q.indexOf(key);
+ if(i>0)SM.queue=q.slice(i).concat(q.slice(0,i));
+ sc().style.display='none';
+ document.getElementById('app').style.display='';
+ showExitBtn();
+ armChain();
+ let prog={};try{prog=await SM.db.progress(SM.me.id,dayStr())}catch(e){}
+ if(prog[key]&&prog[key].done){nextTask();return}
+ SM.play={key:key,day:dayStr(),wrong:0};
+ S.page=inf.pg;startLevel(inf.lv);
+}
+
+function armChain(){
+ SM.chainOn=true;
+ window._onWrong=()=>{if(SM.play)SM.play.wrong++};
+ if(!SM.origNext)SM.origNext=nextAfterLevel;
+ nextAfterLevel=function(){window._onWrong=null;
+  submitTask().then(()=>{
+   if(SM.chainOn)nextTask();
+   else if(SM.origNext){nextAfterLevel=SM.origNext;SM.origNext=null}})};
+}
+
+async function nextTask(){
+ let prog={};try{prog=await SM.db.progress(SM.me.id,dayStr())}catch(e){}
+ const rest=(SM.queue||[]).filter(k=>!(prog[k]&&prog[k].done));
+ for(const k of rest){const inf=taskInfo(k);
+  if(!inf)continue;
+  SM.play={key:k,day:dayStr(),wrong:0};
+  window._onWrong=()=>{if(SM.play)SM.play.wrong++};
+  S.page=inf.pg;startLevel(inf.lv);
+  return}
+ SM.chainOn=false;
+ if(SM.origNext){nextAfterLevel=SM.origNext;SM.origNext=null}
+ hideExitBtn();
+ showStuToday();
+}
+
+function showExitBtn(){
+ if(SM.exitBtnOn)return;SM.exitBtnOn=true;
+ const b=document.createElement('div');
+ b.style.cssText='position:fixed;top:10px;right:12px;z-index:80;background:rgba(43,58,74,.85);color:#fff;padding:8px 14px;border-radius:14px;font-size:14px;font-weight:bold;cursor:pointer;font-family:inherit';
+ b.textContent='✕ 退出练习';
+ b.onclick=exitPlay;
+ document.body.appendChild(b);SM.exitBtn=b;
+}
+function hideExitBtn(){SM.exitBtnOn=false;
+ if(SM.exitBtn&&SM.exitBtn.remove)SM.exitBtn.remove();SM.exitBtn=null}
+
+async function exitPlay(){
+ SM.chainOn=false;window._onWrong=null;SM.play=null;
+ if(SM.origNext){nextAfterLevel=SM.origNext;SM.origNext=null}
+ hideExitBtn();
+ showStuToday();
+}
+
+async function submitTask(){
  if(!SM.play)return;
- const day=SM.play.day,word=SM.play.word,wrong=SM.play.wrong||0;
+ const day=SM.play.day,key=SM.play.key,wrong=SM.play.wrong||0;
  SM.play=null;
  let old={};try{old=await SM.db.progress(SM.me.id,day)}catch(e){}
- const o=(old&&old[word])||{attempts:0,first_correct:false,done:false};
- await SM.db.submit(SM.me.id,day,word,{attempts:o.attempts+wrong+1,
+ const o=(old&&old[key])||{attempts:0,first_correct:false,done:false};
+ await SM.db.submit(SM.me.id,day,key,{attempts:o.attempts+wrong+1,
   first_correct:o.first_correct||wrong===0,done:true,last_try:new Date().toISOString()});
 }
 
@@ -522,9 +579,9 @@ async function teaOver(){
  const rows=sts.filter(st=>!ssel||st.id===ssel).map(st=>{
   let assigned=0,done=0,ft=0,att=0,last=null;
   days.forEach(day=>{if(dsel&&day!==dsel)return;
-   const w=(all.assignments[day].words)||[];
-   w.forEach(word=>{assigned++;
-    const p=all.progress[st.id+'|'+day+'|'+word];
+   const A=normAsg(all.assignments[day]);
+   A.words.concat(A.tasks.map(x=>x.key)).forEach(key=>{assigned++;
+    const p=all.progress[st.id+'|'+day+'|'+key];
     if(p&&p.done){done++;att+=p.attempts;if(p.first_correct)ft++;
      if(!last||p.last_try>last)last=p.last_try}})});
   return '<tr><td>'+esc(st.name)+'</td><td>'+assigned+'</td><td>'+done+'</td><td>'+(assigned-done)+'</td><td>'
@@ -541,7 +598,6 @@ async function teaOver(){
  +'<table class="stats"><tr><th>学生</th><th>应完成</th><th>已完成</th><th>剩余</th><th>完成率</th><th>首次正确</th><th>平均次数</th><th>最近练习</th></tr>'
  +(rows.join('')||'<tr><td colspan="8">暂无学生</td></tr>')+'</table></div>';
 }
-
 async function teaStu(){
  const sts=await SM.db.students();
  document.getElementById('tbody').innerHTML='<div class="sc-card">'
@@ -564,16 +620,30 @@ async function doDelStu(id,name){
  await SM.db.delStudent(id);scToast('已删除');teaStu()}
 
 const UNITS=[{u:'u1',l:'Unit 1'},{u:'u2',l:'Unit 2'},{u:'u3',l:'Unit 3'}];
-function asgWords(u,t,sel){const pid=u+(t==='cc'?'ccw':'litw');
- const L=PAGES.find(p=>p.id===pid);const out=[];
- if(L&&L.levels)L.levels.forEach(l=>{if(l.en&&(!sel||sel.includes(l.en)))out.push(l.en)});
- return out}
+function normAsg(asg){
+ return {words:((asg&&asg.words)||[]),tasks:((asg&&asg.tasks)||[])};
+}
 
+function asgItems(u,t){
+ const words=[],tasks=[];
+ const pids=t==='cc'?[u+'ccw',u+'cct',u+'ccv']:[u+'litw',u+'litt'];
+ pids.forEach(pid=>{const L=PAGES.find(p=>p.id===pid);if(!L||!L.levels)return;
+  L.levels.forEach((lv,i)=>{
+   if(L.type==='words'){if(lv.en)words.push(lv.en)}
+   else if(L.type==='text')tasks.push({key:pid+':'+i,type:'text',label:(lv.a||'').toString()})
+   else if(L.type==='video')tasks.push({key:pid+':'+i,type:'video',label:(lv.a||lv.s||'').toString().slice(0,14)});
+  })});
+ return {words:words,tasks:tasks};
+}
 async function teaAsg(){
  const day=SM.asgDay||dayStr();const u=SM.asgU,t=SM.asgT;
- const all=asgWords(u,t);
- if(!SM.asgSel)SM.asgSel=all.slice();
+ const it=asgItems(u,t);
+ const allKeys=it.words.concat(it.tasks.map(x=>x.key));
+ if(!SM.asgSel)SM.asgSel=allKeys.slice();
  const sel=SM.asgSel;
+ const tag={text:'句',video:'视'};
+ let chips=it.words.map(w=>'<button class="wchip '+(sel.includes(w)?'on':'')+'" onclick="togAsg(\''+esc(w)+'\')">'+esc(w)+'</button>');
+ it.tasks.forEach(x=>{chips.push('<button class="wchip '+(sel.includes(x.key)?'on':'')+'" onclick="togAsg(\''+esc(x.key)+'\')">['+tag[x.type]+'] '+esc(x.label)+'</button>')});
  document.getElementById('tbody').innerHTML='<div class="sc-card">'
  +'<div class="fld"><label>日期</label><input type="date" id="a_day" value="'+day+'" onchange="SM.asgDay=this.value;SM.asgSel=null;teaAsg()"></div>'
  +'<div class="fld"><label>范围</label><select id="a_unit" onchange="SM.asgU=this.value;SM.asgSel=null;teaAsg()">'
@@ -582,28 +652,31 @@ async function teaAsg(){
  +'</select><select onchange="SM.asgT=this.value;SM.asgSel=null;teaAsg()">'
  +'<option value="cc" '+(t==='cc'?'selected':'')+'>cross-curricular</option>'
  +'<option value="lit" '+(t==='lit'?'selected':'')+'>literature</option></select></div>'
- +'<div class="note">点击单词选择/取消 · 已选 '+sel.length+'/'+all.length+' 个'
+ +'<div class="note">cross-curricular = 单词＋句子＋视频 · literature = 单词＋句子<br>点击任务选择/取消 · 已选 '+sel.length+'/'+allKeys.length+' 个'
  +' <button class="btn sm" onclick="selAllAsg(1)">全选</button> <button class="btn sm" onclick="selAllAsg(0)">清空</button></div>'
- +'<div class="wchips">'+all.map(w=>'<button class="wchip '+(sel.includes(w)?'on':'')+'" onclick="togAsg(\''+esc(w)+'\')">'+esc(w)+'</button>').join('')+'</div>'
+ +'<div class="wchips">'+chips.join('')+'</div>'
  +'<div id="asg_msg"></div>'
  +'<button class="btn btn-blue" onclick="doSaveAsg()">💾 保存作业</button>'
  +'<div class="warnbox">⚠️ 同一天重新保存会覆盖原任务；学生的完成记录仍保留，但「应完成」的统计口径会变</div></div>';
 }
-function togAsg(w){const i=SM.asgSel.indexOf(w);
- if(i>=0)SM.asgSel.splice(i,1);else SM.asgSel.push(w);teaAsg()}
-function selAllAsg(on){SM.asgSel=on?asgWords(SM.asgU,SM.asgT).slice:[];teaAsg()}
+function togAsg(k){const i=SM.asgSel.indexOf(k);
+ if(i>=0)SM.asgSel.splice(i,1);else SM.asgSel.push(k);teaAsg()}
+function selAllAsg(on){const it=asgItems(SM.asgU,SM.asgT);
+ SM.asgSel=on?it.words.concat(it.tasks.map(x=>x.key)):[];teaAsg()}
 async function doSaveAsg(){
  const day=SM.asgDay||dayStr();
- if(!SM.asgSel||!SM.asgSel.length){scToast('请至少选择一个单词');return}
+ if(!SM.asgSel||!SM.asgSel.length){scToast('请至少选择一个任务');return}
+ const it=asgItems(SM.asgU,SM.asgT);
+ const words=SM.asgSel.filter(k=>it.words.includes(k));
+ const tasks=it.tasks.filter(x=>SM.asgSel.includes(x.key));
  const dup=await SM.db.assignment(day);
- if(dup&&!confirm(day+' 已有作业（'+dup.words.length+' 个单词），确定覆盖？'))return;
+ if(dup&&!confirm(day+' 已有作业（'+((dup.words||[]).length+(dup.tasks||[]).length)+' 个任务），确定覆盖？'))return;
  await SM.db.setAssignment(day,{day:day,unit:SM.asgU,theme:SM.asgT,
-  words:SM.asgSel.slice(),created_at:new Date().toISOString()});
+  words:words,tasks:tasks,created_at:new Date().toISOString()});
  const m=document.getElementById('asg_msg');
- if(m)m.innerHTML='<div class="ok">已保存 ✔ '+day+' · '+SM.asgSel.length+' 个单词</div>';
+ if(m)m.innerHTML='<div class="ok">已保存 ✔ '+day+' · '+(words.length+tasks.length)+' 个任务</div>';
  scToast('作业已布置 ✔');
 }
-
 async function teaDet(){
  const all=await SM.db.statsAll();
  const sts=all.students||[];
@@ -611,23 +684,24 @@ async function teaDet(){
  SM.dStu=ssel;
  const days=Object.keys(all.assignments||{}).sort();
  let rows='';
- days.forEach(day=>{const w=(all.assignments[day].words)||[];
-  w.forEach(word=>{const p=all.progress[ssel+'|'+day+'|'+word];
-   if(p)rows+='<tr><td>'+day+'</td><td>'+esc(word)+'</td><td>'+(p.done?'✅':'📝')+'</td><td>'
+ days.forEach(day=>{const A=normAsg(all.assignments[day]);
+  const items=A.words.map(w=>({key:w,label:w})).concat(A.tasks.map(x=>({key:x.key,
+   label:(x.type==='video'?'[视] ':x.type==='text'?'[句] ':'')+(x.label||x.key)})));
+  items.forEach(it=>{const p=all.progress[ssel+'|'+day+'|'+it.key];
+   if(p)rows+='<tr><td>'+day+'</td><td>'+esc(it.label)+'</td><td>'+(p.done?'✅':'📝')+'</td><td>'
     +p.attempts+'</td><td>'+(p.first_correct?'✔':'—')+'</td><td>'+fmtTime(p.last_try)+'</td></tr>'})});
  document.getElementById('tbody').innerHTML='<div class="sc-card"><div class="filters">'
  +'<select id="d_stu" onchange="teaDet()">'+sts.map(st=>'<option value="'+st.id+'" '+(st.id===ssel?'selected':'')+'>'+esc(st.name)+'</option>').join('')+'</select></div>'
- +'<table class="stats"><tr><th>日期</th><th>单词</th><th>完成</th><th>次数</th><th>首次做对</th><th>最近练习</th></tr>'
+ +'<table class="stats"><tr><th>日期</th><th>任务</th><th>完成</th><th>次数</th><th>首次做对</th><th>最近练习</th></tr>'
  +(rows||'<tr><td colspan="6">该学生暂无记录</td></tr>')+'</table></div>';
 }
-
 const SC_SQL=`create extension if not exists pgcrypto;
 create table if not exists students(id uuid primary key default gen_random_uuid(), name text unique not null);
 create table if not exists assignments(day date primary key, payload jsonb not null);
 create table if not exists progress(student uuid references students(id) on delete cascade, day date not null, word text not null, attempts int not null default 0, first_correct boolean not null default false, done boolean not null default false, last_try timestamptz not null default now(), primary key(student,day,word));
 create table if not exists settings(k text primary key, v text not null);
 insert into settings(k,v) select 'cap', gen_random_uuid()::text where not exists(select 1 from settings where k='cap');
-create or replace function init_setup(p_salt text, p_pw text) returns boolean language plpgsql security definer set search_path=public as $f$ begin insert into settings(k,v) values('pw', p_salt||':'||p_pw) on conflict (k) do nothing; insert into students(name) values ('Iris'),('Aiden'),('Oscar'),('Maddox'),('Phoebe'),('Ethan'),('Candice') on conflict do nothing; return true; end $f$;
+create or replace function init_setup(p_salt text, p_pw text) returns boolean language plpgsql security definer set search_path=public as $f$ begin insert into settings(k,v) values('pw', p_salt||':'||p_pw) on conflict (k) do nothing; return true; end $f$;
 create or replace function t_salt() returns text language sql security definer set search_path=public as $$ select split_part(v,':',1) from settings where k='pw' $$;
 create or replace function t_login(p_hash text) returns text language plpgsql security definer set search_path=public as $$ declare p text; begin select split_part(v,':',2) into p from settings where k='pw'; if p=p_hash then return (select v from settings where k='cap'); end if; return null; end $$;
 create or replace function t_change_pw(p_cap text, p_salt text, p_pw text) returns boolean language plpgsql security definer set search_path=public as $$ begin if not exists(select 1 from settings where k='cap' and v=p_cap) then return false; end if; insert into settings(k,v) values('pw', p_salt||':'||p_pw) on conflict (k) do update set v=excluded.v; return true; end $$;
