@@ -376,8 +376,7 @@ async function showEntry(){SM.view='entry';SM.me=null;SM.play=null;window._onWro
  +'<div class="sc-card"><div class="stu-grid">'
  +(sts.map(s=>'<button class="stu-btn" onclick="stLogin(\''+esc(s.name)+'\')">'+esc(s.name)+'</button>').join('')||'<div class="note">还没有学生，请教师先登录添加</div>')
  +'</div></div>'
- +'<div class="sc-card"><button class="btn btn-blue" onclick="showTLogin()">👩‍🏫 教师登录</button>'
- +'<button class="btn" onclick="exitSchool()">🎮 自由练习（不进系统）</button></div>';
+ +'<div class="sc-card"><button class="btn btn-blue" onclick="showTLogin()">👩‍🏫 教师登录</button></div>';
 }
 
 async function stLogin(name){
