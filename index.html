@@ -407,7 +407,19 @@ async function showStuToday(){SM.view='today';SM.play=null;hideExitBtn();
      if(disp.length>16)disp=disp.slice(0,16)+'…';}}
    return '<button class="wchip '+(p&&p.done?'done':'')+'" onclick="playTask(\''+esc(x.key)+'\')">'+(tag[x.type]||'')+esc(disp)+'</button>'}).join('')+'</div>'
   :'<div class="note">今日暂无练习 🎈</div>')
- +'</div><div class="sc-card"><button class="btn" onclick="showEntry()">← 返回选择</button></div>';
+ +'</div>'
+ +(items.length?'<div class="sc-card"><button class="btn btn-blue" style="width:100%" onclick="submitHomework()">✅ 提交作业</button></div>':'')
+ +'<div class="sc-card"><button class="btn" onclick="showEntry()">← 返回选择</button></div>';
+}
+
+function submitHomework(){
+ const day=dayStr();
+ Promise.all([SM.db.assignment(day).catch(e=>null),SM.db.progress(SM.me.id,day).catch(e=>({}))]).then(r=>{
+  const A=normAsg(r[0]),prog=r[1]||{};
+  const rest=A.words.map(w=>({key:w})).concat(A.tasks).filter(x=>!(prog[x.key]&&prog[x.key].done));
+  if(rest.length){scToast('❗ 未完成：还有 '+rest.length+' 个没做');playTask(rest[0].key)}
+  else{scToast('🎉 今日作业已全部完成并提交！');confetti()}
+ });
 }
 
 function taskInfo(key){
@@ -656,7 +668,28 @@ async function teaAsg(){
  +'<div class="wchips">'+chips.join('')+'</div>'
  +'<div id="asg_msg"></div>'
  +'<button class="btn btn-blue" onclick="doSaveAsg()">💾 保存作业</button>'
- +'<div class="warnbox">⚠️ 同一天重新保存会覆盖原任务；学生的完成记录仍保留，但「应完成」的统计口径会变</div></div>';
+ +'<div class="warnbox">⚠️ 同一天重新保存会覆盖原任务；学生的完成记录仍保留，但「应完成」的统计口径会变</div></div>'
+ +'<div class="sc-card"><div style="font-weight:bold;margin-bottom:6px">已布置的日期 🗓️</div><div id="asg_days">加载中…</div>'
+ +'<div class="note">删除＝用空布置覆盖，学生端当天显示「今日暂无练习」；学生的完成记录仍保留在数据库中。</div></div>';
+ loadAsgDays();
+}
+function loadAsgDays(){
+ SM.db.statsAll().then(all=>{
+  const days=Object.keys(all.assignments||{}).filter(d=>{const A=normAsg(all.assignments[d]);return A.words.length||A.tasks.length}).sort().reverse();
+  const box=document.getElementById('asg_days');if(!box)return;
+  box.innerHTML=days.length?days.map(d=>{const A=normAsg(all.assignments[d]);
+   return '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef4f9"><b>'+d+'</b><span style="flex:1;color:#678">'+A.words.length+' 词 · '+A.tasks.length+' 任务</span>'
+   +'<button class="btn sm btn-red" onclick="delAsgDay(\''+d+'\')">删除</button></div>'}).join('')
+   :'<div class="note">还没有布置过。</div>';
+ }).catch(e=>{const box=document.getElementById('asg_days');if(box)box.innerHTML='<div class="note">读取失败</div>'});
+}
+async function delAsgDay(day){
+ if(!confirm('确定删除 '+day+' 的布置吗？学生完成记录仍保留。'))return;
+ try{
+  await SM.db.setAssignment(day,{day:day,unit:'',theme:'',words:[],tasks:[],created_at:new Date().toISOString()});
+  scToast('已删除 '+day+' 的布置');
+  teaAsg();
+ }catch(e){scToast('删除失败：权限或网络错误')}
 }
 function togAsg(k){const i=SM.asgSel.indexOf(k);
  if(i>=0)SM.asgSel.splice(i,1);else SM.asgSel.push(k);teaAsg()}
