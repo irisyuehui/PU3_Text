@@ -115,6 +115,9 @@ table.stats th{background:#f4faff}
 .mono{font-family:Menlo,monospace;font-size:11px;width:100%;border:2px solid #d6ecfa;border-radius:10px;padding:8px;background:#f8fbfe;color:#334;box-sizing:border-box}
 .filters{display:flex;gap:8px;margin-bottom:6px}
 .filters select{flex:1;border:2px solid #d6ecfa;border-radius:10px;padding:8px;font-family:inherit;font-size:14px;background:#f6fbff}
+
+.sc-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn-green{background:var(--green)}
 </style>
 </head>
 <body>
@@ -396,6 +399,7 @@ async function showStuToday(){SM.view='today';SM.play=null;hideExitBtn();
  const items=A.words.map(w=>({key:w,type:'words'})).concat(A.tasks);
  SM.queue=items.map(x=>x.key);
  const doneN=items.filter(x=>prog[x.key]&&prog[x.key].done).length;
+ const restN=items.length-doneN;
  const tag={text:'句 · ',video:'视 · '};
  el.innerHTML='<div class="sc-head"><span>👋 '+esc(SM.me.name)+'</span><span class="sc-sub">'
  +day+' · 今日练习 '+doneN+'/'+items.length+'</span></div>'
@@ -408,10 +412,21 @@ async function showStuToday(){SM.view='today';SM.play=null;hideExitBtn();
    return '<button class="wchip '+(p&&p.done?'done':'')+'" onclick="playTask(\''+esc(x.key)+'\')">'+(tag[x.type]||'')+esc(disp)+'</button>'}).join('')+'</div>'
   :'<div class="note">今日暂无练习 🎈</div>')
  +'</div>'
- +(items.length?'<div class="sc-card"><button class="btn btn-blue" style="width:100%" onclick="submitHomework()">✅ 提交作业</button></div>':'')
- +'<div class="sc-card"><button class="btn" onclick="showEntry()">← 返回选择</button></div>';
+ +'<div class="sc-card"><div class="sc-row" style="justify-content:center;margin-top:14px">'
+ +(items.length?'<button class="btn btn-blue" onclick="startToday()">▶ 开始练习'+(restN?'（剩 '+restN+' 题）':'')+'</button>':'')
+ +(items.length?'<button class="btn btn-green" onclick="submitHomework()">✅ 提交作业</button>':'')
+ +'<button class="btn" onclick="showEntry()">切换姓名</button></div></div>';
 }
 
+function startToday(){
+ const day=dayStr();
+ Promise.resolve(SM.db.progress(SM.me.id,day)).then(r=>{
+  const prog=r||{};const q=SM.queue||[];
+  const rest=q.filter(k=>!(prog[k]&&prog[k].done));
+  if(rest.length)playTask(rest[0]);
+  else scToast('今日作业已全部完成！若还没提交记得点「提交作业」')
+ }).catch(e=>{scToast('读取进度失败，请检查网络')});
+}
 function submitHomework(){
  const day=dayStr();
  Promise.all([SM.db.assignment(day).catch(e=>null),SM.db.progress(SM.me.id,day).catch(e=>({}))]).then(r=>{
